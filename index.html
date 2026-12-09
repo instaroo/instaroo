@@ -223,12 +223,10 @@ function toggleLang() {
     document.getElementById('lang-btn').innerText = 'English';
   }
 
-  // تغییر تمام متن‌های ثابت
   document.querySelectorAll('[data-fa]').forEach(el => {
     el.innerText = el.getAttribute(`data-${currentLang}`);
   });
 
-  // رفرش کردن ردیف‌ها
   loadReels();
 }
 
@@ -264,14 +262,10 @@ async function loadReels() {
     let rowIdCounter = 0;
 
     for (const [groupName, items] of Object.entries(groupedData)) {
-      // 👇 انتخاب اسم گروه بر اساس زبان
-      let displayGroupName = groupName; // پیش‌فرض همون فارسی
+      let displayGroupName = groupName;
       
-      if (currentLang === 'en') {
-        // اگه زبان انگلیسی بود و ستون group_en پر بود، از اون استفاده کن
-        if (items[0] && items[0].group_en && items[0].group_en.trim() !== '') {
-          displayGroupName = items[0].group_en;
-        }
+      if (currentLang === 'en' && items[0] && items[0].group_en && items[0].group_en.trim() !== '') {
+        displayGroupName = items[0].group_en;
       }
 
       htmlContent += `
@@ -309,10 +303,17 @@ async function loadReels() {
 
   } catch (e) {
     console.error(e);
-    document.getElementById('main-content').innerHTML = '<p style="text-align:center;color:red;">Error loading content.</p>';
+    // 👇 این بخش جدید: اگر بار اول خطا داد، خودکار یه بار رفرش میکنه
+    if (!sessionStorage.getItem('retried')) {
+      sessionStorage.setItem('retried', 'true');
+      window.location.reload(); // رفرش خودکار
+    } else {
+      document.getElementById('main-content').innerHTML = '<p style="text-align:center;color:red;">Error loading content / خطا در بارگذاری محتوا.</p>';
+    }
   }
 }
 
+// لود اولیه
 loadReels();
 </script>
 </body>
