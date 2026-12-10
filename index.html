@@ -207,11 +207,10 @@ footer{margin-top:40px;border-top:1px solid #ffffff12;padding:20px 0 30px;color:
 <script>
 const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRd5580Rh_4Zmc-rSH5cx5BOIN9MPaNp71lN_09PjV4YLylGpEC1vhBpgtc7y3a5BSsxj-2lO2oDVM1/pub?gid=0&single=true&output=csv';
 
-let currentLang = 'fa'; // زبان پیش‌فرض
+let currentLang = 'fa';
 
 function toggleLang() {
   currentLang = currentLang === 'fa' ? 'en' : 'fa';
-  
   const htmlRoot = document.getElementById('html-root');
   if (currentLang === 'en') {
     htmlRoot.setAttribute('dir', 'ltr');
@@ -222,12 +221,26 @@ function toggleLang() {
     htmlRoot.setAttribute('lang', 'fa');
     document.getElementById('lang-btn').innerText = 'English';
   }
-
   document.querySelectorAll('[data-fa]').forEach(el => {
     el.innerText = el.getAttribute(`data-${currentLang}`);
   });
-
   loadReels();
+}
+
+function getTehranDate() {
+  const now = new Date();
+  const tehranOffset = 3.5 * 60 * 60 * 1000;
+  const tehranTime = new Date(now.getTime() + tehranOffset);
+  
+  if (tehranTime.getUTCHours() >= 21) {
+    tehranTime.setUTCDate(tehranTime.getUTCDate() + 1);
+  }
+  
+  const year = tehranTime.getUTCFullYear();
+  const month = String(tehranTime.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(tehranTime.getUTCDate()).padStart(2, '0');
+  
+  return `${year}-${month}-${day}`;
 }
 
 async function loadReels() {
@@ -242,6 +255,29 @@ async function loadReels() {
       headers.forEach((k, i) => obj[k] = (r[i] || '').trim());
       return obj;
     });
+
+    const today = getTehranDate();
+    
+    // 👇 پیدا کردن کلیپ‌های امروز/فردا
+    let filteredData = data.filter(item => {
+      if (!item.date || item.date.trim() === '') return true;
+      return item.date.trim() === today;
+    });
+
+    // 👇 حالت پشتیبان: اگه هیچ کلیپی برای امروز/فردا نبود
+    if (filteredData.length === 0) {
+      // پیدا کردن آخرین تاریخ موجود تو شیت
+      let allDates = data.map(item => item.date).filter(d => d && d.trim() !== '').sort();
+      if (allDates.length > 0) {
+        let lastDate = allDates[allDates.length - 1]; // آخرین تاریخ (جدیدترین)
+        filteredData = data.filter(item => item.date === lastDate);
+      } else {
+        // اگه اصلاً هیچ تاریخی تو شیت نبود، همه رو نشون بده
+        filteredData = data;
+      }
+    }
+
+    data = filteredData;
 
     data.sort((a, b) => {
       let orderA = parseInt(a.order) || 9999;
@@ -263,7 +299,6 @@ async function loadReels() {
 
     for (const [groupName, items] of Object.entries(groupedData)) {
       let displayGroupName = groupName;
-      
       if (currentLang === 'en' && items[0] && items[0].group_en && items[0].group_en.trim() !== '') {
         displayGroupName = items[0].group_en;
       }
@@ -271,7 +306,6 @@ async function loadReels() {
       htmlContent += `
         <div class="row-container">
           <h2 class="group-title">${displayGroupName}</h2>
-          
           <button class="scroll-btn scroll-right" onclick="document.getElementById('row-${rowIdCounter}').scrollBy({left: 250, behavior: 'smooth'})">&#10094;</button>
           <button class="scroll-btn scroll-left" onclick="document.getElementById('row-${rowIdCounter}').scrollBy({left: -250, behavior: 'smooth'})">&#10095;</button>
 
@@ -280,13 +314,11 @@ async function loadReels() {
               <a href="${r.link}" target="_blank" class="reel-card">
                 <div class="thumb-wrapper">
                   ${r.cover ? `<img src="${r.cover}" alt="${r.title}" loading="lazy">` : ''}
-                  
                   <div class="play-btn">
                     <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                       <path d="M8 5v14l11-7z"/>
                     </svg>
                   </div>
-
                   ${r.category ? `<span class="badge">${r.category}</span>` : ''}
                 </div>
                 <h3>${r.title}</h3>
@@ -303,17 +335,15 @@ async function loadReels() {
 
   } catch (e) {
     console.error(e);
-    // 👇 این بخش جدید: اگر بار اول خطا داد، خودکار یه بار رفرش میکنه
     if (!sessionStorage.getItem('retried')) {
       sessionStorage.setItem('retried', 'true');
-      window.location.reload(); // رفرش خودکار
+      window.location.reload();
     } else {
       document.getElementById('main-content').innerHTML = '<p style="text-align:center;color:red;">Error loading content / خطا در بارگذاری محتوا.</p>';
     }
   }
 }
 
-// لود اولیه
 loadReels();
 </script>
 </body>
