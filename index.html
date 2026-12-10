@@ -257,51 +257,57 @@ async function loadReels() {
     });
 
     const today = getTehranDate();
-    
-    // 👇 پیدا کردن کلیپ‌های امروز/فردا
-    let filteredData = data.filter(item => {
-      if (!item.date || item.date.trim() === '') return true;
-      return item.date.trim() === today;
-    });
 
-    // 👇 حالت پشتیبان: اگه هیچ کلیپی برای امروز/فردا نبود
-    if (filteredData.length === 0) {
-      // پیدا کردن آخرین تاریخ موجود تو شیت
-      let allDates = data.map(item => item.date).filter(d => d && d.trim() !== '').sort();
-      if (allDates.length > 0) {
-        let lastDate = allDates[allDates.length - 1]; // آخرین تاریخ (جدیدترین)
-        filteredData = data.filter(item => item.date === lastDate);
-      } else {
-        // اگه اصلاً هیچ تاریخی تو شیت نبود، همه رو نشون بده
-        filteredData = data;
-      }
-    }
-
-    data = filteredData;
-
-    data.sort((a, b) => {
-      let orderA = parseInt(a.order) || 9999;
-      let orderB = parseInt(b.order) || 9999;
-      return orderA - orderB;
-    });
-
-    const groupedData = {};
+    // 1. گروه‌بندی کل داده‌ها
+    const allGrouped = {};
     data.forEach(item => {
       const grp = item.group ? item.group.trim() : ''; 
-      if (grp !== '') { 
-        if (!groupedData[grp]) groupedData[grp] = [];
-        groupedData[grp].push(item);
+      if (grp !== '') {
+        if (!allGrouped[grp]) allGrouped[grp] = [];
+        allGrouped[grp].push(item);
       }
     });
 
+    // 2. فیلتر کردن هر گروه به صورت جداگانه (با حالت پشتیبان)
+    const finalGrouped = {};
+
+    for (const [groupName, items] of Object.entries(allGrouped)) {
+      // پیدا کردن آیتم‌های امروز/فردا برای این گروه
+      let validItems = items.filter(item => {
+        if (!item.date || item.date.trim() === '') return true;
+        return item.date.trim() === today;
+      });
+
+      // اگه برای این گروه چیزی نبود، برو آخرین تاریخ این گروه رو پیدا کن
+      if (validItems.length === 0) {
+        let groupDates = items.map(i => i.date).filter(d => d && d.trim() !== '').sort();
+        if (groupDates.length > 0) {
+          let lastDate = groupDates[groupDates.length - 1];
+          validItems = items.filter(i => i.date === lastDate);
+        } else {
+          validItems = items; // اگه تاریخ نداشت
+        }
+      }
+      
+      finalGrouped[groupName] = validItems;
+    }
+
+    // 3. ساخت HTML
     let htmlContent = '';
     let rowIdCounter = 0;
 
-    for (const [groupName, items] of Object.entries(groupedData)) {
+    for (const [groupName, items] of Object.entries(finalGrouped)) {
       let displayGroupName = groupName;
       if (currentLang === 'en' && items[0] && items[0].group_en && items[0].group_en.trim() !== '') {
         displayGroupName = items[0].group_en;
       }
+
+      // مرتب‌سازی بر اساس order
+      items.sort((a, b) => {
+        let orderA = parseInt(a.order) || 9999;
+        let orderB = parseInt(b.order) || 9999;
+        return orderA - orderB;
+      });
 
       htmlContent += `
         <div class="row-container">
