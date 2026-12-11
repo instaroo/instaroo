@@ -227,23 +227,10 @@ function toggleLang() {
   loadReels();
 }
 
-function reloadOnce() {
-  if (!sessionStorage.getItem('retried')) {
-    sessionStorage.setItem('retried', 'true');
-    window.location.reload();
-  } else {
-    document.getElementById('main-content').innerHTML = '<p style="text-align:center;color:red;">Error loading content / خطا در بارگذاری محتوا.</p>';
-  }
-}
-
+// 👇 دیگه هیچ سیستم تاریخ، تایم‌اوت یا حالت پشتیبانی وجود نداره. فقط ساده و سبک.
 async function loadReels() {
   try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3000); // 👈 ۳ ثانیه
-
-    const res = await fetch(CSV_URL + '&t=' + Date.now(), { signal: controller.signal });
-    clearTimeout(timeoutId); 
-
+    const res = await fetch(CSV_URL + '&t=' + Date.now());
     const text = await res.text();
     const rows = text.trim().split('\n').map(r => r.split(','));
     const headers = rows[0].map(x => x.trim());
@@ -285,10 +272,10 @@ async function loadReels() {
           <button class="scroll-btn scroll-left" onclick="document.getElementById('row-${rowIdCounter}').scrollBy({left: -250, behavior: 'smooth'})">&#10095;</button>
 
           <div class="reels-row" id="row-${rowIdCounter}">
-            ${items.map((r, index) => `
+            ${items.map(r => `
               <a href="${r.link}" target="_blank" class="reel-card">
                 <div class="thumb-wrapper">
-                  ${r.cover ? `<img src="${r.cover}" alt="${r.title}" ${index < 2 ? 'fetchpriority="high"' : 'decoding="async" fetchpriority="low"'} onload="this.style.opacity=1" style="opacity:0; transition:opacity 0.3s;">` : ''}
+                  ${r.cover ? `<img src="${r.cover}" alt="${r.title}" loading="lazy">` : ''}
                   <div class="play-btn">
                     <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                       <path d="M8 5v14l11-7z"/>
@@ -310,7 +297,7 @@ async function loadReels() {
 
   } catch (e) {
     console.error(e);
-    reloadOnce();
+    document.getElementById('main-content').innerHTML = '<p style="text-align:center;color:red;">Error loading content / خطا در بارگذاری محتوا.</p>';
   }
 }
 
