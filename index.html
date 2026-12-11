@@ -205,7 +205,6 @@ footer{margin-top:40px;border-top:1px solid #ffffff12;padding:20px 0 30px;color:
 </footer>
 
 <script>
-// 👇 اینجا لینک جدید Apps Script رو جایگزین کردم
 const API_URL = 'https://script.google.com/macros/s/AKfycbwSFic58NMpKMginin-4YqHmCeclc-0zyUPc6ESXDWTTq0RC2Trhs4mrk0WbUfMV0inaA/exec';
 
 let currentLang = 'fa';
@@ -228,10 +227,24 @@ function toggleLang() {
   loadReels();
 }
 
+function reloadOnce() {
+  if (!sessionStorage.getItem('retried')) {
+    sessionStorage.setItem('retried', 'true');
+    window.location.reload();
+  } else {
+    document.getElementById('main-content').innerHTML = '<p style="text-align:center;color:red;">خطا در بارگذاری محتوا. لطفاً صفحه را رفرش کنید.</p>';
+  }
+}
+
 async function loadReels() {
   try {
-    const res = await fetch(API_URL); // 👈 دیگه نیازی به &t= نیست
-    const data = await res.json(); // 👈 خروجی JSON آماده است
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 3000);
+
+    const res = await fetch(API_URL, { signal: controller.signal });
+    clearTimeout(timeoutId);
+
+    const data = await res.json();
 
     const groupedData = {};
     data.forEach(item => {
@@ -289,7 +302,7 @@ async function loadReels() {
 
   } catch (e) {
     console.error(e);
-    document.getElementById('main-content').innerHTML = '<p style="text-align:center;color:red;">Error loading content / خطا در بارگذاری محتوا.</p>';
+    reloadOnce();
   }
 }
 
