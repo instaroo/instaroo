@@ -227,22 +227,6 @@ function toggleLang() {
   loadReels();
 }
 
-function getTehranDate() {
-  const now = new Date();
-  const tehranOffset = 3.5 * 60 * 60 * 1000;
-  const tehranTime = new Date(now.getTime() + tehranOffset);
-  
-  if (tehranTime.getUTCHours() >= 21) {
-    tehranTime.setUTCDate(tehranTime.getUTCDate() + 1);
-  }
-  
-  const year = tehranTime.getUTCFullYear();
-  const month = String(tehranTime.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(tehranTime.getUTCDate()).padStart(2, '0');
-  
-  return `${year}-${month}-${day}`;
-}
-
 function reloadOnce() {
   if (!sessionStorage.getItem('retried')) {
     sessionStorage.setItem('retried', 'true');
@@ -255,7 +239,7 @@ function reloadOnce() {
 async function loadReels() {
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 1500); 
+    const timeoutId = setTimeout(() => controller.abort(), 3000); 
 
     const res = await fetch(CSV_URL + '&t=' + Date.now(), { signal: controller.signal });
     clearTimeout(timeoutId); 
@@ -270,42 +254,20 @@ async function loadReels() {
       return obj;
     });
 
-    const today = getTehranDate();
-
-    const allGrouped = {};
+    // 👇 بدون هیچ فیلتر تاریخی، همه‌ی کلیپ‌ها رو نشون بده
+    const groupedData = {};
     data.forEach(item => {
       const grp = item.group ? item.group.trim() : ''; 
       if (grp !== '') {
-        if (!allGrouped[grp]) allGrouped[grp] = [];
-        allGrouped[grp].push(item);
+        if (!groupedData[grp]) groupedData[grp] = [];
+        groupedData[grp].push(item);
       }
     });
-
-    const finalGrouped = {};
-
-    for (const [groupName, items] of Object.entries(allGrouped)) {
-      let validItems = items.filter(item => {
-        if (!item.date || item.date.trim() === '') return true;
-        return item.date.trim() === today;
-      });
-
-      if (validItems.length === 0) {
-        let groupDates = items.map(i => i.date).filter(d => d && d.trim() !== '').sort();
-        if (groupDates.length > 0) {
-          let lastDate = groupDates[groupDates.length - 1];
-          validItems = items.filter(i => i.date === lastDate);
-        } else {
-          validItems = items;
-        }
-      }
-      
-      finalGrouped[groupName] = validItems;
-    }
 
     let htmlContent = '';
     let rowIdCounter = 0;
 
-    for (const [groupName, items] of Object.entries(finalGrouped)) {
+    for (const [groupName, items] of Object.entries(groupedData)) {
       let displayGroupName = groupName;
       if (currentLang === 'en' && items[0] && items[0].group_en && items[0].group_en.trim() !== '') {
         displayGroupName = items[0].group_en;
