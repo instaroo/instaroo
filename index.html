@@ -227,10 +227,23 @@ function toggleLang() {
   loadReels();
 }
 
+function reloadOnce() {
+  if (!sessionStorage.getItem('retried')) {
+    sessionStorage.setItem('retried', 'true');
+    window.location.reload();
+  } else {
+    document.getElementById('main-content').innerHTML = '<p style="text-align:center;color:red;">Error loading content / خطا در بارگذاری محتوا.</p>';
+  }
+}
+
 async function loadReels() {
   try {
-    // 👇 کاملاً بدون تایم اوت، درخواست ساده و مستقیم
-    const res = await fetch(CSV_URL + '&t=' + Date.now());
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 3000); // 👈 ۳ ثانیه
+
+    const res = await fetch(CSV_URL + '&t=' + Date.now(), { signal: controller.signal });
+    clearTimeout(timeoutId); 
+
     const text = await res.text();
     const rows = text.trim().split('\n').map(r => r.split(','));
     const headers = rows[0].map(x => x.trim());
@@ -297,8 +310,7 @@ async function loadReels() {
 
   } catch (e) {
     console.error(e);
-    // 👇 فقط یه پیام ملایم نشون بده، بدون رفرش خودکار
-    document.getElementById('main-content').innerHTML = '<p style="text-align:center;color:#9aa8bf;margin-top:20px;">لطفاً یک بار دیگر تلاش کنید / Please try refreshing.</p>';
+    reloadOnce();
   }
 }
 
