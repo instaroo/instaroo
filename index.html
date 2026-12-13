@@ -271,10 +271,10 @@ async function loadReels() {
           <button class="scroll-btn scroll-left" onclick="document.getElementById('row-${rowIdCounter}').scrollBy({left: -250, behavior: 'smooth'})">&#10095;</button>
 
           <div class="reels-row" id="row-${rowIdCounter}">
-            ${items.map(r => `
+            ${items.map((r, index) => `
               <a href="${r.link}" target="_blank" class="reel-card">
                 <div class="thumb-wrapper">
-                  ${r.cover ? `<img src="${r.cover}" alt="${r.title}" loading="lazy">` : ''}
+                  ${r.cover ? `<img src="${r.cover}" alt="${r.title}" ${index < 2 ? 'fetchpriority="high"' : 'loading="lazy"'} onload="this.style.opacity=1" style="opacity:0; transition:opacity 0.3s;">` : ''}
                   <div class="play-btn">
                     <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                       <path d="M8 5v14l11-7z"/>
