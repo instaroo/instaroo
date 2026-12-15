@@ -205,7 +205,8 @@ footer{margin-top:40px;border-top:1px solid #ffffff12;padding:20px 0 30px;color:
 </footer>
 
 <script>
-const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRd5580Rh_4Zmc-rSH5cx5BOIN9MPaNp71lN_09PjV4YLylGpEC1vhBpgtc7y3a5BSsxj-2lO2oDVM1/pub?gid=0&single=true&output=csv';
+// 👇 آدرس Worker شما (که از KV می‌خونه)
+const API_URL = 'https://instaroo-sync.ali1373dadkhah.workers.dev';
 
 let currentLang = 'fa';
 
@@ -229,16 +230,9 @@ function toggleLang() {
 
 async function loadReels() {
   try {
-    const res = await fetch(CSV_URL + '&t=' + Date.now());
-    const text = await res.text();
-    const rows = text.trim().split('\n').map(r => r.split(','));
-    const headers = rows[0].map(x => x.trim());
-    
-    let data = rows.slice(1).map(r => {
-      const obj = {};
-      headers.forEach((k, i) => obj[k] = (r[i] || '').trim());
-      return obj;
-    });
+    // 👇 می‌خونه از Worker (که خروجی JSON داره)
+    const res = await fetch(API_URL);
+    const data = await res.json();
 
     const groupedData = {};
     data.forEach(item => {
@@ -296,7 +290,7 @@ async function loadReels() {
 
   } catch (e) {
     console.error(e);
-    document.getElementById('main-content').innerHTML = '<p style="text-align:center;color:red;">Error loading content / خطا در بارگذاری محتوا.</p>';
+    document.getElementById('main-content').innerHTML = '<p style="text-align:center;color:red;">خطا در بارگذاری محتوا.</p>';
   }
 }
 
